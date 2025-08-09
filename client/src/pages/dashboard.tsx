@@ -4,32 +4,7 @@ import StatsCard from "@/components/stats-card";
 import FlightCard from "@/components/flight-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-
-// Chart.js imports
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  ArcElement,
-  Title,
-  Tooltip,
-  Legend,
-} from "chart.js";
-import { Line, Doughnut } from "react-chartjs-2";
-
-// Register Chart.js components
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  ArcElement,
-  Title,
-  Tooltip,
-  Legend
-);
+import { Badge } from "@/components/ui/badge";
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useStats();
@@ -44,55 +19,18 @@ export default function Dashboard() {
     return () => clearInterval(interval);
   }, []);
 
-  const flightOperationsData = {
-    labels: ["On Time", "Delayed", "Cancelled"],
-    datasets: [
-      {
-        data: [235, 8, 4],
-        backgroundColor: ["#10B981", "#F59E0B", "#EF4444"],
-        borderWidth: 2,
-        borderColor: "#ffffff",
-      },
-    ],
+  // Simple analytics data
+  const getFlightStatusStats = () => {
+    if (!flights) return { onTime: 0, delayed: 0, cancelled: 0, total: 0 };
+    
+    const onTime = flights.filter(f => f.status === 'on-time').length;
+    const delayed = flights.filter(f => f.status === 'delayed').length;
+    const cancelled = flights.filter(f => f.status === 'cancelled').length;
+    
+    return { onTime, delayed, cancelled, total: flights.length };
   };
 
-  const passengerTrafficData = {
-    labels: ["6:00", "9:00", "12:00", "15:00", "18:00", "21:00"],
-    datasets: [
-      {
-        label: "Passengers",
-        data: [1200, 3500, 2800, 4200, 3800, 1500],
-        borderColor: "#3B82F6",
-        backgroundColor: "rgba(59, 130, 246, 0.1)",
-        tension: 0.4,
-        fill: true,
-      },
-    ],
-  };
-
-  const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: "bottom" as const,
-      },
-    },
-  };
-
-  const lineChartOptions = {
-    ...chartOptions,
-    scales: {
-      y: {
-        beginAtZero: true,
-      },
-    },
-    plugins: {
-      legend: {
-        display: false,
-      },
-    },
-  };
+  const statusStats = getFlightStatusStats();
 
   return (
     <div className="space-y-8">
@@ -136,26 +74,72 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Charts Section */}
+      {/* Simple Analytics Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Flight Operations Today</CardTitle>
+            <CardTitle>Flight Status Overview</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="h-48">
-              <Doughnut data={flightOperationsData} options={chartOptions} />
+          <CardContent className="space-y-4">
+            <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+              <div className="flex items-center space-x-2">
+                <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                <span className="text-sm font-medium">On Time</span>
+              </div>
+              <Badge variant="secondary" className="bg-green-100 text-green-800">
+                {statusStats.onTime}
+              </Badge>
+            </div>
+            
+            <div className="flex justify-between items-center p-3 bg-yellow-50 rounded-lg">
+              <div className="flex items-center space-x-2">
+                <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                <span className="text-sm font-medium">Delayed</span>
+              </div>
+              <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
+                {statusStats.delayed}
+              </Badge>
+            </div>
+            
+            <div className="flex justify-between items-center p-3 bg-red-50 rounded-lg">
+              <div className="flex items-center space-x-2">
+                <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                <span className="text-sm font-medium">Cancelled</span>
+              </div>
+              <Badge variant="secondary" className="bg-red-100 text-red-800">
+                {statusStats.cancelled}
+              </Badge>
             </div>
           </CardContent>
         </Card>
-
+        
         <Card>
           <CardHeader>
-            <CardTitle>Passenger Traffic</CardTitle>
+            <CardTitle>Quick Stats</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="h-48">
-              <Line data={passengerTrafficData} options={lineChartOptions} />
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="text-center p-4 bg-blue-50 rounded-lg">
+                <div className="text-2xl font-bold text-blue-600">{statusStats.total}</div>
+                <div className="text-sm text-slate-600">Total Flights</div>
+              </div>
+              
+              <div className="text-center p-4 bg-purple-50 rounded-lg">
+                <div className="text-2xl font-bold text-purple-600">
+                  {statusStats.total > 0 ? Math.round((statusStats.onTime / statusStats.total) * 100) : 0}%
+                </div>
+                <div className="text-sm text-slate-600">On-Time Rate</div>
+              </div>
+              
+              <div className="text-center p-4 bg-indigo-50 rounded-lg">
+                <div className="text-2xl font-bold text-indigo-600">24</div>
+                <div className="text-sm text-slate-600">Gates Active</div>
+              </div>
+              
+              <div className="text-center p-4 bg-emerald-50 rounded-lg">
+                <div className="text-2xl font-bold text-emerald-600">98%</div>
+                <div className="text-sm text-slate-600">System Status</div>
+              </div>
             </div>
           </CardContent>
         </Card>
